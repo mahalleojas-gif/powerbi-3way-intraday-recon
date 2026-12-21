@@ -1,0 +1,9 @@
+[project]
+name = "powerbi-3way-intraday-recon"
+version = "1.0.0"
+description = "Sanitized intraday Power BI 3-way reconciliation proof-of-work engine."
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v --tb=short"
