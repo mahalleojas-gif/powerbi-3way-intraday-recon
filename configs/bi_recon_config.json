@@ -1,0 +1,15 @@
+{
+  "workspace_id": "MOCK_WORKSPACE_ID",
+  "dataset_id": "MOCK_DATASET_ID",
+  "auth_env_vars": ["PBI_TENANT_ID", "PBI_CLIENT_ID", "PBI_CLIENT_SECRET"],
+  "default_tolerance_pct": "0.05",
+  "recipients": ["qa-alerts@example.com"],
+  "kpis": [
+    "Leads",
+    "Logins",
+    "Approvals (Count)",
+    "Approval %",
+    "Disbursals (Count)",
+    "Disbursals Amount"
+  ]
+}
