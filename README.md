@@ -26,6 +26,30 @@ flowchart LR
 - **Configurable Tolerance Gating & Executive HTML Scorecards:** Zero hard-coded recipients or thresholds (`configs/bi_recon_config.json`).
 - **CI-Verified:** `pytest` validates cutoff isolation, variance gating, and HTML scorecard generation.
 
+## OAuth2 Polling, Cutoff Comparison & Failure Handling
+
+1. **OAuth2 Token & Refresh Polling Contract (Mocked in CI):** Production client acquires a bearer token from Azure AD using environment-injected secrets (`os.environ`), polls the dataset refresh endpoint until `status == "Completed"`, and fails fast if `status != "Completed"` (raising `RuntimeError` rather than comparing stale numbers). In CI, `MockPowerBIClient` implements the exact same interface with zero secrets.
+2. **Cutoff Timestamp Comparison Logic (`src/bi_recon.py`):**
+
+```python
+# Live CRM moved after refresh cutoff, while Gold & Power BI match cutoff exactly
+if diff_gold_pbi == 0 and diff_crm_cut_pbi == 0 and crm_now != crm_cut:
+    cls = "POST_CUTOFF_EXPECTED"  # suppress false-positive refresh alert
+elif var_pct <= tol:
+    cls = "PASS"
+else:
+    cls = "DEFECT_ALERT"          # genuine ETL / DAX formula defect
+```
+
+3. **Distinguishing API / Infra Failures from Data Mismatches:**
+
+| Condition | Classification | Action |
+|-----------|----------------|--------|
+| `snap.status != "Completed"` / timeout / auth failure | **Infra / Refresh Gate Failure** (`RuntimeError`) | Abort comparison, alert platform team — never emit fake KPI variances |
+| `CRM_live != CRM_cutoff`, `Gold == PowerBI == CRM_cutoff` | `POST_CUTOFF_EXPECTED` | Log as expected intraday activity; **0 false-positive alerts** |
+| `max(|PBI-Gold|, |PBI-CRM_cut|) / base <= tolerance_pct` | `PASS` | Record healthy KPI in HTML scorecard |
+| `variance_pct > tolerance_pct` | `DEFECT_ALERT` | Escalate in executive HTML scorecard for ETL/DAX triage |
+
 ## Test Scenario Matrix (`tests/test_bi_recon.py`)
 
 | Test Scenario | Validation Coverage | Expected Outcome |
